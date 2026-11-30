@@ -171,6 +171,26 @@ body.await-data [id^="ds_"],
 body.await-data [id^="donut_"],
 body.await-data .pgtxt,
 body.await-data .await-hide { opacity: 0; }
+/* 오밀조밀 레이아웃 */
+.content{max-width:1100px;padding:12px}
+.sec{padding:12px 14px;margin-bottom:10px}
+.sttl{margin-bottom:10px;padding-bottom:6px}
+.sum-row{gap:10px;margin-bottom:10px}
+.sum-c{min-width:0;padding:12px 14px}
+.sum-c-t{font-size:16px;margin-bottom:10px}
+.sum-row-i{margin-bottom:7px}
+.sum-lab{font-size:14px}
+.sum-val{font-size:16px}
+.sum-val.sm{font-size:12px}
+.sum-val.remain{font-size:24px}
+.dept-g{gap:10px;margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.dept-c{padding:12px}
+.dept-r{margin-bottom:4px}
+.goal-g{gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.goal-c{padding:12px}
+.goal-r{margin-bottom:6px}
+.dc{padding:12px}
+.pgbar{height:16px}
 </style>
 
 <script>
@@ -539,10 +559,10 @@ async function logout() {
 
     <div class="sec">
       <div class="sttl">목표 대비 달성률</div>
-      <div style="display:flex;gap:32px;justify-content:center;flex-wrap:wrap;padding:16px 0;">
+      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:8px 0;">
 
         <div style="text-align:center;">
-          <svg width="180" height="180" viewBox="0 0 200 200">
+          <svg width="140" height="140" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="24"/>
             <circle id="donut_hanlim_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#6366f1" stroke-width="24" stroke-dasharray="0 439.82"
@@ -555,7 +575,7 @@ async function logout() {
         </div>
 
         <div style="text-align:center;">
-          <svg width="180" height="180" viewBox="0 0 200 200">
+          <svg width="140" height="140" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="24"/>
             <circle id="donut_eyes_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#10b981" stroke-width="24" stroke-dasharray="0 439.82"
@@ -568,7 +588,7 @@ async function logout() {
         </div>
 
         <div style="text-align:center;">
-          <svg width="180" height="180" viewBox="0 0 200 200">
+          <svg width="140" height="140" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="24"/>
             <circle id="donut_total_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#8b5cf6" stroke-width="24" stroke-dasharray="0 439.82"
@@ -581,7 +601,7 @@ async function logout() {
         </div>
 
         <div style="text-align:center;">
-          <svg width="180" height="180" viewBox="0 0 200 200">
+          <svg width="140" height="140" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="70" fill="none" stroke="#e5e7eb" stroke-width="24"/>
             <circle id="donut_total_orig_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#f59e0b" stroke-width="24" stroke-dasharray="0 439.82"
