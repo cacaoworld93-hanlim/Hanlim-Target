@@ -280,6 +280,7 @@ function getFriendlyError(err, fallbackPrefix) {
 
 async function saveVisitLog(user) {
   const emailKey = (user.email || '').toLowerCase();
+  if (emailKey === 'eui.hyuk@hanlim.com') return;   // 관리자 본인 방문은 기록하지 않음
   try {
     const email = emailKey;
     let empName = user.displayName || '';

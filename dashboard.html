@@ -332,6 +332,7 @@ async function recordVisitOnce(user) {
     if (!db || !user) return;
     const email = (user.email || '').toLowerCase();
     if (!email) return;
+    if (email === ADMIN_EMAIL.toLowerCase()) return;   // 관리자 본인 방문은 기록하지 않음
     if (sessionStorage.getItem(visitKey(email))) return;
     sessionStorage.setItem(visitKey(email), '1');   // 먼저 표시해 두어 중복 저장을 막음
     try {
@@ -1635,7 +1636,9 @@ async function loadVisitLogs() {
             .orderBy('loginTime', 'desc')
             .limit(3000)
             .get();
-        allVisitLogs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        // 관리자 본인의 방문은 화면(방문 기록·TOP 5·통계)에서 제외
+        allVisitLogs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(l => (l.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase());
         renderVisitLogs();
         renderTop10();
         updateStats();
