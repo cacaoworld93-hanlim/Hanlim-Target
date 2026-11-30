@@ -984,7 +984,7 @@ function loadMonthGoals() {
     }
   });
 
-  if (d.adj_hanlim_mod !== undefined && d.adj_hanlim_mod !== null && d.adj_hanlim_mod !== '') {
+  if (Number(d.adj_hanlim_mod) > 0) {
     document.getElementById('adj_hanlim_mod').value = fmtNum(d.adj_hanlim_mod);
     syncAdj('hanlim', 'mod');
   } else if (d.adj_hanlim_cut !== undefined && d.adj_hanlim_cut !== null && d.adj_hanlim_cut !== '') {
@@ -992,7 +992,7 @@ function loadMonthGoals() {
     syncAdj('hanlim', 'cut');
   }
 
-  if (d.adj_eyes_mod !== undefined && d.adj_eyes_mod !== null && d.adj_eyes_mod !== '') {
+  if (Number(d.adj_eyes_mod) > 0) {
     document.getElementById('adj_eyes_mod').value = fmtNum(d.adj_eyes_mod);
     syncAdj('eyes', 'mod');
   } else if (d.adj_eyes_cut !== undefined && d.adj_eyes_cut !== null && d.adj_eyes_cut !== '') {
@@ -1273,13 +1273,15 @@ function updateDashboard(m) {
   const hanlimBaseGoal = mg ? ((mg.hanlim || 0) + (mg.pfizer || 0)) : ((d.goal_hanlim || 0) + (d.goal_pfizer || 0));
   const eyesBaseGoal = mg ? (mg.eyes || 0) : (d.goal_eyes || 0);
 
-  const hasHanlimMod = d.adj_hanlim_mod !== undefined && d.adj_hanlim_mod !== null && d.adj_hanlim_mod !== '';
-  const hasEyesMod = d.adj_eyes_mod !== undefined && d.adj_eyes_mod !== null && d.adj_eyes_mod !== '';
+  // 수정 목표는 0보다 클 때만 적용 (빈칸을 저장하면 0이 되므로, 0은 '설정 안 함'으로 본다)
+  const hasHanlimMod = Number(d.adj_hanlim_mod) > 0;
+  const hasEyesMod = Number(d.adj_eyes_mod) > 0;
   const hanlimCut = d.adj_hanlim_cut || 0;
   const eyesCut = d.adj_eyes_cut || 0;
 
-  const hanlimGoal = hasHanlimMod ? Number(d.adj_hanlim_mod || 0) : (hanlimCut > 0 ? (hanlimBaseGoal - hanlimCut) : hanlimBaseGoal);
-  const eyesGoal = hasEyesMod ? Number(d.adj_eyes_mod || 0) : (eyesCut > 0 ? (eyesBaseGoal - eyesCut) : eyesBaseGoal);
+  // 목표가 0 아래로 내려가지 않게 함
+  const hanlimGoal = hasHanlimMod ? Number(d.adj_hanlim_mod) : Math.max(0, hanlimCut > 0 ? (hanlimBaseGoal - hanlimCut) : hanlimBaseGoal);
+  const eyesGoal = hasEyesMod ? Number(d.adj_eyes_mod) : Math.max(0, eyesCut > 0 ? (eyesBaseGoal - eyesCut) : eyesBaseGoal);
 
   const noticeEl = document.getElementById('notice-bar') || document.querySelector('.notice');
   if (noticeEl) {
