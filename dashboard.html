@@ -248,9 +248,21 @@ function hideAdminUI() {
 
 function startRealtimeSyncSafe() {
     runWhenDomReady(() => {
-        if (typeof startRealtimeSync === 'function') {
+        if (typeof startRealtimeSync !== 'function') return;
+        // Firestore 읽기는 로그인 후에만 가능하므로, 기본 월을 정한 뒤에 구독 시작
+        if (defaultMonthResolved) {
+            loadMonthGoals();
             startRealtimeSync();
+            return;
         }
+        resolveLastSavedMonth().then(() => {
+            loadMonthGoals();
+            startRealtimeSync();
+            if (typeof renderVisitLogs === 'function') renderVisitLogs();
+        }).catch(err => {
+            console.warn('기본 월 확인 실패:', err.message);
+            startRealtimeSync();
+        });
     });
 }
 
@@ -881,25 +893,38 @@ function resetDashboardDisplay(m) {
   });
 }
 
-function loadInitialMonthDataFallback() {
-  if (!db) return;
+// 기본으로 보여줄 월 = 관리자가 마지막으로 저장한 월(updatedAt이 가장 최근인 월)
+// 저장된 월이 하나도 없으면 오늘 날짜의 월을 사용
+let defaultMonthResolved = false;
+
+function resolveLastSavedMonth() {
+  if (!db) return Promise.resolve();
+  const reads = [];
   for (let m = 1; m <= 12; m++) {
-    db.collection('dashboardState').doc('month_' + m).get().then(function(doc) {
-      if (doc.exists) {
-        savedData[m] = doc.data();
-        var current = parseInt(document.getElementById('month-select') ? document.getElementById('month-select').value : currentMonth, 10);
-        if (m === current) {
-          loadMonthGoals();
-          updateDashboard(m);
-          if (currentUser && currentUser.email === ADMIN_EMAIL) {
-            restoreEditForm(m, doc.data());
-          }
-        }
-      }
-    }).catch(function(err) {
-      console.warn('월 데이터 초기 조회 실패 month_' + m + ':', err.message);
-    });
+    reads.push(
+      db.collection('dashboardState').doc('month_' + m).get()
+        .then(function(doc) { return { m: m, doc: doc }; })
+        .catch(function(err) {
+          console.warn('월 데이터 초기 조회 실패 month_' + m + ':', err.message);
+          return null;
+        })
+    );
   }
+  return Promise.all(reads).then(function(results) {
+    let latest = null;
+    results.forEach(function(r) {
+      if (!r || !r.doc.exists) return;
+      savedData[r.m] = r.doc.data();
+      const t = r.doc.data().updatedAt;
+      const ms = (t && typeof t.toMillis === 'function') ? t.toMillis() : 0;
+      if (!latest || ms > latest.ms) latest = { m: r.m, ms: ms };
+    });
+    const target = latest ? latest.m : (new Date().getMonth() + 1);
+    document.getElementById('month-select').value = target;
+    const logSel = document.getElementById('logFilterMonth');
+    if (logSel) logSel.value = target;
+    defaultMonthResolved = true;
+  });
 }
 
 function loadMonthGoals() {
@@ -1349,26 +1374,21 @@ window.addEventListener('DOMContentLoaded', function() {
     activateTab('dashboard');
     // 사용자 정보 표시는 onAuthStateChanged → updateUserBadge()에서 처리됨
 
-    // 월 선택을 현재 월로 설정
-    document.getElementById('month-select').value = currentMonth;
-    loadMonthGoals();
+    // 기본 월은 로그인 후 startRealtimeSyncSafe()에서 '마지막 저장 월'로 정함
 
     // 방문 로그는 관리자 인증 이후에만 로드
     if (!db) {
         const tbody = document.getElementById('visitLogTbody');
         if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:20px;">Firebase 미설정 (설정 후 이용 가능)</td></tr>';
-    } else {
-        loadInitialMonthDataFallback();
     }
 
-    // 월 필터 옵션 생성
+    // 월 필터 옵션 생성 (기본 선택값은 resolveLastSavedMonth()에서 지정)
     const sel = document.getElementById('logFilterMonth');
     if (sel) {
         for (let m = 1; m <= 12; m++) {
             const opt = document.createElement('option');
             opt.value = m;
             opt.textContent = m + '월';
-            if (m === currentMonth) opt.selected = true;
             sel.appendChild(opt);
         }
     }
