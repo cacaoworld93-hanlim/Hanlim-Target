@@ -789,6 +789,12 @@ let savedData = {};
 
 // 탭 전환
 function activateTab(pane) {
+  // 입력 탭에서 저장하지 않고 다른 탭으로 나가면, 입력칸을 마지막 저장값으로 되돌린다
+  const prevPane = document.querySelector('.pane.on');
+  if (prevPane && prevPane.id === 'pane-edit' && pane !== 'edit' && typeof loadMonthGoals === 'function') {
+    loadMonthGoals();
+  }
+
   document.querySelectorAll('.tab').forEach(btn => btn.classList.remove('on'));
   document.querySelectorAll('.pane').forEach(section => section.classList.remove('on'));
 
@@ -922,12 +928,12 @@ function resetDashboardDisplay(m) {
   });
 
   var idsText = {
-    'ds_total_pct': '0%',
-    'ds_total_orig_pct': '0%',
-    'donut_hanlim_pct': '0%',
-    'donut_eyes_pct': '0%',
-    'donut_total_pct': '0%',
-    'donut_total_orig_pct': '0%',
+    'ds_total_pct': '0.0%',
+    'ds_total_orig_pct': '0.0%',
+    'donut_hanlim_pct': '0.0%',
+    'donut_eyes_pct': '0.0%',
+    'donut_total_pct': '0.0%',
+    'donut_total_orig_pct': '0.0%',
     'donut_hanlim_goal_text': (hanlimBaseGoal/100000000).toFixed(1),
     'donut_hanlim_actual_text': '0.0',
     'donut_eyes_goal_text': (eyesBaseGoal/100000000).toFixed(1),
@@ -948,7 +954,7 @@ function resetDashboardDisplay(m) {
     if (el) {
       el.style.width = '0%';
       var txt = el.querySelector('.pgtxt');
-      if (txt) txt.textContent = '0%';
+      if (txt) txt.textContent = '0.0%';
     }
   });
 
@@ -1331,8 +1337,13 @@ function pctColor(pct) {
 
 // 도넛 가운데 %: 3자리(100% 이상)면 글자를 줄여서 잘리지 않게
 function setDonutPct(el, pct) {
-  el.textContent = pct + '%';
-  el.setAttribute('font-size', String(pct).length >= 3 ? '23' : '30');
+  el.textContent = pct.toFixed(1) + '%';
+  el.setAttribute('font-size', pct >= 100 ? '23' : '30');
+}
+
+// 달성율: 소수 첫째 자리까지 (예: 99.7). 반올림한 값으로 색도 정한다
+function calcPct(actual, goal) {
+  return goal > 0 ? Math.round((actual / goal) * 1000) / 10 : 0;
 }
 
 // 실적 색: 목표 미달이면 빨간색, 목표 달성(초과 포함)이면 파란색
@@ -1397,8 +1408,8 @@ function updateDashboard(m) {
 
   const hanlimRemain = hanlimGoal - hanlimActual;
   const eyesRemain = eyesGoal - eyesActual;
-  const hanlimPct = hanlimGoal > 0 ? Math.round((hanlimActual / hanlimGoal) * 100) : 0;
-  const eyesPct = eyesGoal > 0 ? Math.round((eyesActual / eyesGoal) * 100) : 0;
+  const hanlimPct = calcPct(hanlimActual, hanlimGoal);
+  const eyesPct = calcPct(eyesActual, eyesGoal);
 
   document.getElementById('ds_hanrim_goal').innerHTML = fmtWon(hanlimGoal);
   document.getElementById('ds_hanrim_actual').innerHTML = fmtWon(hanlimActual);
@@ -1412,7 +1423,7 @@ function updateDashboard(m) {
   }
   // 막대는 100%까지만 채우고, 100%를 넘으면 글자로 실제 달성율을 보여 줌
   document.getElementById('ds_hanrim_bar').style.width = Math.min(hanlimPct, 100) + '%';
-  document.getElementById('ds_hanrim_bar').querySelector('.pgtxt').textContent = hanlimPct + '%';
+  document.getElementById('ds_hanrim_bar').querySelector('.pgtxt').textContent = hanlimPct.toFixed(1) + '%';
 
   document.getElementById('ds_eyes_goal').innerHTML = fmtWon(eyesGoal);
   document.getElementById('ds_eyes_actual').innerHTML = fmtWon(eyesActual);
@@ -1425,13 +1436,13 @@ function updateDashboard(m) {
     eyesRemainEl.classList.add('surplus');
   }
   document.getElementById('ds_eyes_bar').style.width = Math.min(eyesPct, 100) + '%';
-  document.getElementById('ds_eyes_bar').querySelector('.pgtxt').textContent = eyesPct + '%';
+  document.getElementById('ds_eyes_bar').querySelector('.pgtxt').textContent = eyesPct.toFixed(1) + '%';
 
   const totalGoal = hanlimGoal + eyesGoal;
   const totalActual = hanlimActual + eyesActual;
-  const totalPct = totalGoal > 0 ? Math.round((totalActual / totalGoal) * 100) : 0;
+  const totalPct = calcPct(totalActual, totalGoal);
   const totalGoalOriginal = hanlimBaseGoal + eyesBaseGoal;
-  const totalPctOriginal = totalGoalOriginal > 0 ? Math.round((totalActual / totalGoalOriginal) * 100) : 0;
+  const totalPctOriginal = calcPct(totalActual, totalGoalOriginal);
 
   // 합계 총괄
   const _tg = document.getElementById('ds_total_goal');
@@ -1439,14 +1450,14 @@ function updateDashboard(m) {
   const _ta = document.getElementById('ds_total_actual');
   if (_ta) _ta.innerHTML = fmtWon(totalActual);
   const _tp = document.getElementById('ds_total_pct');
-  if (_tp) _tp.textContent = totalPct + '%';
+  if (_tp) _tp.textContent = totalPct.toFixed(1) + '%';
 
   const _tog = document.getElementById('ds_total_orig_goal');
   if (_tog) _tog.innerHTML = fmtWon(totalGoalOriginal);
   const _toa = document.getElementById('ds_total_orig_actual');
   if (_toa) _toa.innerHTML = fmtWon(totalActual);
   const _top = document.getElementById('ds_total_orig_pct');
-  if (_top) _top.textContent = totalPctOriginal + '%';
+  if (_top) _top.textContent = totalPctOriginal.toFixed(1) + '%';
   if (_tp) _tp.style.color = pctColor(totalPct);
   if (_top) _top.style.color = pctColor(totalPctOriginal);
 
