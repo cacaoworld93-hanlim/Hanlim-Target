@@ -567,7 +567,7 @@ async function logout() {
             <circle id="donut_hanlim_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#6366f1" stroke-width="24" stroke-dasharray="0 439.82"
               stroke-linecap="round" transform="rotate(-90 100 100)"/>
-            <text x="100" y="94" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_hanlim_pct">0%</text>
+            <text x="100" y="100" dominant-baseline="central" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_hanlim_pct">0%</text>
           </svg>
           <div style="font-size:14px;font-weight:700;color:#111827;margin-top:6px;">한림 (제약+MS+화이자)</div>
           <div style="font-size:12px;color:#6b7280;margin-top:3px;">목표 <span id="donut_hanlim_goal_text" style="color:#111827;font-weight:600;">-</span>억 / 실적 <span id="donut_hanlim_actual_text" style="color:#2563eb;font-weight:600;">-</span>억</div>
@@ -579,7 +579,7 @@ async function logout() {
             <circle id="donut_eyes_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#10b981" stroke-width="24" stroke-dasharray="0 439.82"
               stroke-linecap="round" transform="rotate(-90 100 100)"/>
-            <text x="100" y="94" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_eyes_pct">0%</text>
+            <text x="100" y="100" dominant-baseline="central" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_eyes_pct">0%</text>
           </svg>
           <div style="font-size:14px;font-weight:700;color:#111827;margin-top:6px;">눈건강</div>
           <div style="font-size:12px;color:#6b7280;margin-top:3px;">목표 <span id="donut_eyes_goal_text" style="color:#111827;font-weight:600;">-</span>억 / 실적 <span id="donut_eyes_actual_text" style="color:#059669;font-weight:600;">-</span>억</div>
@@ -591,7 +591,7 @@ async function logout() {
             <circle id="donut_total_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#8b5cf6" stroke-width="24" stroke-dasharray="0 439.82"
               stroke-linecap="round" transform="rotate(-90 100 100)"/>
-            <text x="100" y="94" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_total_pct">0%</text>
+            <text x="100" y="100" dominant-baseline="central" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_total_pct">0%</text>
           </svg>
           <div style="font-size:14px;font-weight:700;color:#111827;margin-top:6px;">한림 + 눈건강 합계 (수정목표)</div>
           <div style="font-size:12px;color:#6b7280;margin-top:3px;">목표 <span id="donut_total_goal_text" style="color:#111827;font-weight:600;">-</span>억 / 실적 <span id="donut_total_actual_text" style="color:#7c3aed;font-weight:600;">-</span>억</div>
@@ -603,7 +603,7 @@ async function logout() {
             <circle id="donut_total_orig_arc" cx="100" cy="100" r="70" fill="none"
               stroke="#f59e0b" stroke-width="24" stroke-dasharray="0 439.82"
               stroke-linecap="round" transform="rotate(-90 100 100)"/>
-            <text x="100" y="94" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_total_orig_pct">0%</text>
+            <text x="100" y="100" dominant-baseline="central" text-anchor="middle" font-size="30" font-weight="800" fill="#111827" id="donut_total_orig_pct">0%</text>
           </svg>
           <div style="font-size:14px;font-weight:700;color:#111827;margin-top:6px;">한림 + 눈건강 합계 (기본목표)</div>
           <div style="font-size:12px;color:#6b7280;margin-top:3px;">목표 <span id="donut_total_orig_goal_text" style="color:#111827;font-weight:600;">-</span>억 / 실적 <span id="donut_total_orig_actual_text" style="color:#db2777;font-weight:600;">-</span>억</div>
@@ -1339,6 +1339,12 @@ function colorActual(id, actual, goal) {
   if (el) el.style.color = actual < goal ? '#dc2626' : '#2563eb';
 }
 
+// 금액을 억 단위 문자열로: 딱 떨어지면 '230억', 아니면 '32.1억'
+function fmtEok(won) {
+  const v = (won || 0) / 100000000;
+  return (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(1)) + '억';
+}
+
 function updateDashboard(m) {
   const d = savedData[m];
   if (!d) return;
@@ -1361,16 +1367,16 @@ function updateDashboard(m) {
   if (noticeEl) {
     const lines = [];
     if (hanlimCut > 0) {
-      const baseA = (hanlimBaseGoal / 100000000).toFixed(1);
-      const adjA = (hanlimGoal / 100000000).toFixed(1);
-      const cutA = (hanlimCut / 100000000).toFixed(1);
-      lines.push('📍 ' + m + '월 목표 조정: 한림 목표가 ' + cutA + '억 감소되었습니다. (기본목표 ' + baseA + '억 → 수정목표 ' + adjA + '억)');
+      const baseA = fmtEok(hanlimBaseGoal);
+      const adjA = fmtEok(hanlimGoal);
+      const cutA = fmtEok(hanlimCut);
+      lines.push('📍 ' + m + '월 목표 조정: 한림 목표가 ' + cutA + ' 감소되었습니다. (기본목표 ' + baseA + ' → 수정목표 ' + adjA + ')');
     }
     if (eyesCut > 0) {
-      const baseA = (eyesBaseGoal / 100000000).toFixed(1);
-      const adjA = (eyesGoal / 100000000).toFixed(1);
-      const cutA = (eyesCut / 100000000).toFixed(1);
-      lines.push('📍 ' + m + '월 목표 조정: 눈건강 목표가 ' + cutA + '억 감소되었습니다. (기본목표 ' + baseA + '억 → 수정목표 ' + adjA + '억)');
+      const baseA = fmtEok(eyesBaseGoal);
+      const adjA = fmtEok(eyesGoal);
+      const cutA = fmtEok(eyesCut);
+      lines.push('📍 ' + m + '월 목표 조정: 눈건강 목표가 ' + cutA + ' 감소되었습니다. (기본목표 ' + baseA + ' → 수정목표 ' + adjA + ')');
     }
 
     if (lines.length > 0) {
