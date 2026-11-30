@@ -301,7 +301,64 @@ auth.onAuthStateChanged(user => {
     }
 
     startRealtimeSyncSafe();
+    recordVisitOnce(user);
 });
+
+// ── 방문 기록 (로그인 화면을 거치지 않고 열린 경우도 포함) ─────────
+// 같은 탭 세션에서는 한 번만 남깁니다. 로그인 화면(login.html)에서 이미 남겼으면 중복으로 남기지 않습니다.
+function visitKey(email) { return 'visitLogged:' + email; }
+
+async function recordVisitOnce(user) {
+    if (!db || !user) return;
+    const email = (user.email || '').toLowerCase();
+    if (!email) return;
+    if (sessionStorage.getItem(visitKey(email))) return;
+    sessionStorage.setItem(visitKey(email), '1');   // 먼저 표시해 두어 중복 저장을 막음
+    try {
+        let empName = user.displayName || '';
+        let empDept = '';
+        let empPosition = '';
+        try {
+            const empDoc = await db.collection('config').doc('employees').get();
+            if (empDoc.exists && empDoc.data().list) {
+                const emp = empDoc.data().list.find(e => (e.email || '').toLowerCase() === email);
+                if (emp) {
+                    empName = emp.name || empName;
+                    empDept = emp.dept || '';
+                    empPosition = emp.position || '';
+                }
+            }
+        } catch (e2) {
+            console.warn('직원 조회 실패:', e2 && e2.message ? e2.message : e2);
+        }
+        await db.collection('visitLogs').add({
+            email: email,
+            name: empName,
+            dept: empDept,
+            position: empPosition,
+            loginTime: firebase.firestore.FieldValue.serverTimestamp(),
+            loginTimeLocal: new Date().toISOString(),
+            userAgent: navigator.userAgent,
+            buildVersion: 'dashboard'
+        });
+    } catch (e) {
+        sessionStorage.removeItem(visitKey(email));   // 다음에 열 때 다시 시도
+        console.error('방문 기록 저장 실패:', e && e.message ? e.message : e);
+        showVisitLogWarning();
+    }
+}
+
+function showVisitLogWarning() {
+    runWhenDomReady(() => {
+        if (document.getElementById('visitLogWarn')) return;
+        const box = document.createElement('div');
+        box.id = 'visitLogWarn';
+        box.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:10px 16px;font-size:13px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.1)';
+        box.textContent = '⚠️ 방문 기록을 저장하지 못했습니다. 페이지를 다시 열면 자동으로 다시 시도합니다. 계속되면 관리자에게 알려 주세요.';
+        document.body.appendChild(box);
+        setTimeout(() => box.remove(), 8000);
+    });
+}
 
 // ── 로그아웃 ──────────────────────────────────────────────────────
 async function logout() {
@@ -310,6 +367,7 @@ async function logout() {
     }
 
     isLoggingOut = true;
+    if (currentUser) sessionStorage.removeItem(visitKey(currentUser.email));   // 다음 로그인은 새 방문으로 기록
     currentUser = null;
     sessionStorage.setItem(LOGOUT_MARKER_KEY, String(Date.now()));
     localStorage.removeItem('emailForSignIn');
@@ -1328,7 +1386,8 @@ function updateDashboard(m) {
   } else if (hanlimRemain < 0) {
     hanlimRemainEl.classList.add('surplus');
   }
-  document.getElementById('ds_hanrim_bar').style.width = hanlimPct + '%';
+  // 막대는 100%까지만 채우고, 100%를 넘으면 글자로 실제 달성율을 보여 줌
+  document.getElementById('ds_hanrim_bar').style.width = Math.min(hanlimPct, 100) + '%';
   document.getElementById('ds_hanrim_bar').querySelector('.pgtxt').textContent = hanlimPct + '%';
 
   document.getElementById('ds_eyes_goal').innerHTML = fmtWon(eyesGoal);
@@ -1341,7 +1400,7 @@ function updateDashboard(m) {
   } else if (eyesRemain < 0) {
     eyesRemainEl.classList.add('surplus');
   }
-  document.getElementById('ds_eyes_bar').style.width = eyesPct + '%';
+  document.getElementById('ds_eyes_bar').style.width = Math.min(eyesPct, 100) + '%';
   document.getElementById('ds_eyes_bar').querySelector('.pgtxt').textContent = eyesPct + '%';
 
   const totalGoal = hanlimGoal + eyesGoal;
