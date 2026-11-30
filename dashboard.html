@@ -124,8 +124,9 @@ body{font-family:var(--font);background:#f1f5f9;color:var(--fg);font-size:14px;m
 .ltbl tbody tr:hover{background:#f9fafb}
 
 /* TOP 10 섹션 */
-.top10-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-.top10-grid .top10-item{flex:0 0 230px}
+.top10-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.top10-grid .top10-item{min-width:0;padding:10px}
+@media (max-width:900px){.top10-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .csv-mini{display:inline-flex;align-items:center;gap:6px}
 .csv-mini-btn{padding:4px 10px;background:#eef2ff;color:#1e3c72;border:1px solid #c7d2fe;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600}
 .csv-mini-status{font-size:11px;color:#6b7280}
