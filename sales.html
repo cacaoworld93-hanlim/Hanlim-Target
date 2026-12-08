@@ -149,7 +149,8 @@ THE SOFTWARE.
 @media(max-width:1150px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.metric:nth-child(4){border:0}}
 @media(max-width:570px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.metric:nth-child(n){border:0}.metric:nth-child(even){border-left:1px solid #dbe6ed}.metric strong{font-size:21px}aside .reportMeta{grid-column:1/-1;text-align:right}.reportMeta span{display:block;margin:0}}
 .chart.signed{position:relative;display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));border-bottom:0}.signed::before{position:absolute;content:"";left:0;right:0;bottom:var(--zero);border-bottom:1px solid #91a7b7;pointer-events:none}.signed .day{pointer-events:auto}.signed .stack{position:absolute;min-height:1px}.signed .day em{cursor:pointer}
-</style><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
+.exportBar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px}.exportBar button{background:#fff;border:1px solid #b4cadd;color:#0c5088;font-family:inherit;font-size:14px;font-weight:600;border-radius:7px;min-height:36px;padding:5px 12px;cursor:pointer}.exportBar button:hover{background:#eaf3fa}.exportBar button:disabled{opacity:.55;cursor:default}@media(max-width:570px){.exportBar button{min-height:44px}}
+</style><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div class="exportBar"><span id="exportStatus" role="status"></span><button id="annualExport" type="button" disabled>연간 실적 엑셀 다운로드</button></div><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
 const $=id=>document.getElementById(id), fmt=n=>Math.round(n/1000).toLocaleString('ko-KR'),sum=a=>a.reduce((x,y)=>x+y,0);
 const names=['한림(제약, MS)계','화이자','눈건강'],colors=['#0c50a1','#4a879e','#9bcae6'], all=[0,1,2];
 const calendars = new Map();
@@ -318,7 +319,26 @@ function selectDay(index){
  $('tip').hidden=true;
 }
 document.addEventListener('click',e=>{if(tab===0&&day!==null&&!e.target.closest('.day'))selectDay(null)});
+let exporting=false;
+$('annualExport').onclick=async()=>{
+ if(exporting||!months.length)return;
+ exporting=true;
+ $('annualExport').disabled=true;
+ $('exportStatus').textContent='';
+ try{
+  const year=currentYear;
+  const snapshot=months.map(m=>({month:m,actual:all.map(u=>actual(m,u)),goals:[...goals[m]],through:calendars.get(m).through,closed:calendars.get(m).closeDay!==null}));
+  const {downloadAnnualSales}=await import('./sales-export.js');
+  await downloadAnnualSales(year,snapshot);
+ }catch{
+  $('exportStatus').textContent='엑셀을 만들지 못했습니다. 다시 시도해 주세요.';
+ }finally{
+  exporting=false;
+  $('annualExport').disabled=!months.length;
+ }
+};
 function render(){
+ $('annualExport').disabled=exporting||!months.length;
  const meta=document.querySelector('.reportMeta'), info=calendars.get(month);
  meta.replaceChildren();
  if(info){const date=document.createElement('span');date.textContent=info.through.replaceAll('-','.')+' 기준';meta.append(date);}
