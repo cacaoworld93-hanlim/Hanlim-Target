@@ -204,7 +204,7 @@ function chartRows() {
   const adjustments=days.filter(row=>row.order===0);
   const bars=days.filter(row=>row.order>0).map(row=>({...row,label:row.d+'일',caption:month+'월 '+row.d+'일 · '+row.order+'차'}));
   if(adjustments.some(row=>row.v.some(value=>value!==0))) {
-    bars.unshift({d:0,label:'약가인하',caption:month+'월 비영업일 합계 · '+adjustments.map(row=>row.d+'일').join(', '),
+    bars.unshift({d:0,label:'비영업일',caption:month+'월 비영업일 합계 · '+adjustments.map(row=>row.d+'일').join(', '),
       v:all.map(u=>sum(adjustments.map(row=>row.v[u])))});
   }
   return bars;
@@ -232,7 +232,7 @@ function inspect(){
  const r=day===null?null:chartRows().find(row=>row.d===day);
  const values=r?r.v:all.map(u=>actual(month,u));
  const caption=r?r.caption:month+'월 · 전체 '+Math.max(0,...data[month-1].map(row=>row.order))+'차';
- return panel(r?(r.d===0?'약가인하 상세':'선택일 상세'):'월 전체 상세','<div class="muted">'+caption+'</div><div class="insBig">'+fmt(sum(values))+' <small>천원</small></div>'+all.map(u=>'<div class="detailLine">'+unit(u)+'<b>'+fmt(values[u])+'</b></div>').join(''),'천원','inspect');
+ return panel(r?(r.d===0?'비영업일 상세':'선택일 상세'):'월 전체 상세','<div class="muted">'+caption+'</div><div class="insBig">'+fmt(sum(values))+' <small>천원</small></div>'+all.map(u=>'<div class="detailLine">'+unit(u)+'<b>'+fmt(values[u])+'</b></div>').join(''),'천원','inspect');
 }
 function matched(ms,us){const subset=ms.filter(m=>m>1);if(!subset.length)return '<p class="note">전월 비교 자료가 없습니다.</p>';return table(['비교월','공통 차수','선택월 실적','전월 실적','증감'],subset.map(m=>{let n=Math.min(data[m-1].length,data[m-2].length),a=sales([m],us,n),b=sales([m-1],us,n);return [m+'월 / '+(m-1)+'월',n+'차',fmt(a),fmt(b),gap(a-b)]}))}
 function overview(){
@@ -309,7 +309,7 @@ function macro(){
  const monthly='<section class="panel"><div class="sect monthHead"><h2>월별 마감</h2>'+mode+'<small>천원</small></div>'+period(selected.map(m=>[m+'월',[m]]))+'</section>';
  return filters+banner+breakdown+grid(monthly,panel('분기별 마감',period(quarters),'집계월 기준 · 천원'));
 }
-function bindBars(){const tip=$('tip'), rows=chartRows();document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=rows.find(row=>row.d===i);function peek(){const rect=b.getBoundingClientRect();tip.textContent=(r.d===0?'약가인하 · ':'')+r.caption+'\n합계   '+fmt(sum(r.v))+'천원\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
+function bindBars(){const tip=$('tip'), rows=chartRows();document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=rows.find(row=>row.d===i);function peek(){const rect=b.getBoundingClientRect();tip.textContent=r.caption+'\n합계   '+fmt(sum(r.v))+'천원\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
 function selectDay(index){
  day=index;
  document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.day)===index));
