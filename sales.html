@@ -148,6 +148,7 @@ THE SOFTWARE.
 .metric.outstanding strong{color:#ad3435}.reportMeta span{display:block;white-space:nowrap;margin:0;line-height:1.55}
 @media(max-width:1150px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.metric:nth-child(4){border:0}}
 @media(max-width:570px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.metric:nth-child(n){border:0}.metric:nth-child(even){border-left:1px solid #dbe6ed}.metric strong{font-size:21px}aside .reportMeta{grid-column:1/-1;text-align:right}.reportMeta span{display:block;margin:0}}
+.chart.signed{position:relative;border-bottom:0}.signed::before{position:absolute;content:"";left:0;right:0;bottom:var(--zero);border-bottom:1px solid #91a7b7;pointer-events:none}.signed .day{pointer-events:auto}.signed .stack{position:absolute;min-height:1px}.signed .day em{cursor:pointer}
 </style><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
 const $=id=>document.getElementById(id), fmt=n=>Math.round(n/1000).toLocaleString('ko-KR'),sum=a=>a.reduce((x,y)=>x+y,0);
 const names=['한림(제약, MS)계','화이자','눈건강'],colors=['#0c50a1','#4a879e','#9bcae6'], all=[0,1,2];
@@ -198,13 +199,37 @@ function tracks(ms,us,mode){const base=sales(ms,us);
  const groups=us.map(u=>[unit(u),[u],colors[u]]);
  return groups.map(([label,indices,color])=>{const s=sales(ms,indices),g=mode==='mix'?base:targets(ms,indices);
  return '<div class="focusItem"><div>'+label+'<b>'+pct(s,g)+'</b></div><div class="rail"><i style="background:'+color+';width:'+(g?Math.max(0,Math.min(100,100*s/g)):0)+'%"></i></div><span>'+fmt(s)+' / '+fmt(g)+'천원</span></div>'}).join('')}
-function chart(){const days=data[month-1],peak=Math.max(...days.map(r=>sum(r.v)))*1.12;
-return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart" style="min-width:'+days.length*33+'px">'+days.map((r,i)=>{let t=sum(r.v);return '<button class="day" data-day="'+i+'" aria-label="'+r.d+'일 '+fmt(t)+'천원" aria-pressed="'+(i===day)+'"><span class="stack" style="height:'+(peak>0?Math.max(0,100*t/peak):0)+'%">'+r.v.map((v,u)=>'<i style="height:'+(t>0?Math.max(0,100*v/t):0)+'%;background:'+colors[u]+'"></i>').join('')+'</span><em>'+r.d+'일</em></button>'}).join('')+'</div></div></section>'}
+function chartRows() {
+  const days=data[month-1] || [];
+  const adjustments=days.filter(row=>row.order===0);
+  const bars=days.filter(row=>row.order>0).map(row=>({...row,label:row.d+'일',caption:month+'월 '+row.d+'일 · '+row.order+'차'}));
+  if(adjustments.some(row=>row.v.some(value=>value!==0))) {
+    bars.unshift({d:0,label:'약가인하',caption:month+'월 비영업일 합계 · '+adjustments.map(row=>row.d+'일').join(', '),
+      v:all.map(u=>sum(adjustments.map(row=>row.v[u])))});
+  }
+  return bars;
+}
+function chart(){
+  const rows=chartRows(), totals=rows.map(row=>sum(row.v));
+  const upper=Math.max(0,...totals), lower=Math.max(0,...totals.map(v=>-v));
+  const span=(upper+lower)*1.08 || 1;
+  const zero=(lower/span)*100;
+  const bars=rows.map(row=>{
+    const net=sum(row.v), size=Math.abs(net)*100/span;
+    const placement=net<0?'top:calc(100% - var(--zero))':'bottom:var(--zero)';
+    const mixed=row.v.some(v=>v>0)&&row.v.some(v=>v<0);
+    const segments=row.d===0 || mixed || !net
+      ? '<i style="height:100%;background:'+(net<0?'#975469':'#0c50a1')+'"></i>'
+      : row.v.map((v,u)=>'<i style="height:'+100*Math.abs(v/net)+'%;background:'+colors[u]+'"></i>').join('');
+    return '<button type="button" class="day" data-day="'+row.d+'" aria-label="'+row.label+' '+fmt(net)+'천원" aria-pressed="'+(row.d===day)+'"><span class="stack" style="'+placement+';height:'+size+'%">'+segments+'</span><em>'+row.label+'</em></button>';
+  }).join('');
+  return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart signed" style="min-width:'+rows.length*33+'px;--zero:'+zero+'%">'+bars+'</div></div></section>';
+}
 function inspect(){
- const r=day===null?null:data[month-1][day];
+ const r=day===null?null:chartRows().find(row=>row.d===day);
  const values=r?r.v:all.map(u=>actual(month,u));
- const caption=r?month+'월 '+r.d+'일 · '+(r.order?r.order+'차':'비영업일'):month+'월 · 전체 '+Math.max(0,...data[month-1].map(r=>r.order))+'차';
- return panel(r?'선택일 상세':'월 전체 상세','<div class="muted">'+caption+'</div><div class="insBig">'+fmt(sum(values))+' <small>천원</small></div>'+all.map(u=>'<div class="detailLine">'+unit(u)+'<b>'+fmt(values[u])+'</b></div>').join(''),'천원','inspect');
+ const caption=r?r.caption:month+'월 · 전체 '+Math.max(0,...data[month-1].map(row=>row.order))+'차';
+ return panel(r?(r.d===0?'약가인하 상세':'선택일 상세'):'월 전체 상세','<div class="muted">'+caption+'</div><div class="insBig">'+fmt(sum(values))+' <small>천원</small></div>'+all.map(u=>'<div class="detailLine">'+unit(u)+'<b>'+fmt(values[u])+'</b></div>').join(''),'천원','inspect');
 }
 function matched(ms,us){const subset=ms.filter(m=>m>1);if(!subset.length)return '<p class="note">전월 비교 자료가 없습니다.</p>';return table(['비교월','공통 차수','선택월 실적','전월 실적','증감'],subset.map(m=>{let n=Math.min(data[m-1].length,data[m-2].length),a=sales([m],us,n),b=sales([m-1],us,n);return [m+'월 / '+(m-1)+'월',n+'차',fmt(a),fmt(b),gap(a-b)]}))}
 function overview(){
@@ -281,7 +306,7 @@ function macro(){
  const monthly='<section class="panel"><div class="sect monthHead"><h2>월별 마감</h2>'+mode+'<small>천원</small></div>'+period(selected.map(m=>[m+'월',[m]]))+'</section>';
  return filters+banner+breakdown+grid(monthly,panel('분기별 마감',period(quarters),'집계월 기준 · 천원'));
 }
-function bindBars(){const tip=$('tip');document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=data[month-1][i];function peek(){const rect=b.getBoundingClientRect();tip.textContent=month+'/'+r.d+' · '+(r.order?r.order+'차':'비영업일')+'\n합계   '+fmt(sum(r.v))+'천원\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
+function bindBars(){const tip=$('tip'), rows=chartRows();document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=rows.find(row=>row.d===i);function peek(){const rect=b.getBoundingClientRect();tip.textContent=(r.d===0?'약가인하 · ':'')+r.caption+'\n합계   '+fmt(sum(r.v))+'천원\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
 function selectDay(index){
  day=index;
  document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.day)===index));
