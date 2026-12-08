@@ -15,10 +15,19 @@ service cloud.firestore {
         && request.auth.token.email == 'eui.hyuk@hanlim.com';
     }
 
+    function periodKey(id) {
+      return {'month_1': '2026-01', 'month_2': '2026-02', 'month_3': '2026-03', 'month_4': '2026-04', 'month_5': '2026-05', 'month_6': '2026-06', 'month_7': '2026-07', 'month_8': '2026-08', 'month_9': '2026-09', 'month_10': '2026-10', 'month_11': '2026-11', 'month_12': '2026-12'}.get(id, id);
+    }
+    match /salesMonths/{period} {
+      allow read: if isSignedInHanlim();
+    }
+
     // 월별 대시보드 데이터
     match /dashboardState/{docId} {
       allow read: if isSignedInHanlim();
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        && (!exists(/databases/$(database)/documents/salesMonths/$(periodKey(docId)))
+        || !get(/databases/$(database)/documents/salesMonths/$(periodKey(docId))).data.closed);
     }
 
     // 직원 주소록 / 로그인 매핑용 설정
