@@ -148,7 +148,7 @@ THE SOFTWARE.
 .metric.outstanding strong{color:#ad3435}.reportMeta span{display:block;white-space:nowrap;margin:0;line-height:1.55}
 @media(max-width:1150px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.metric:nth-child(4){border:0}}
 @media(max-width:570px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.metric:nth-child(n){border:0}.metric:nth-child(even){border-left:1px solid #dbe6ed}.metric strong{font-size:21px}aside .reportMeta{grid-column:1/-1;text-align:right}.reportMeta span{display:block;margin:0}}
-.chart.signed{position:relative;border-bottom:0}.signed::before{position:absolute;content:"";left:0;right:0;bottom:var(--zero);border-bottom:1px solid #91a7b7;pointer-events:none}.signed .day{pointer-events:auto}.signed .stack{position:absolute;min-height:1px}.signed .day em{cursor:pointer}
+.chart.signed{position:relative;display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));border-bottom:0}.signed::before{position:absolute;content:"";left:0;right:0;bottom:var(--zero);border-bottom:1px solid #91a7b7;pointer-events:none}.signed .day{pointer-events:auto}.signed .stack{position:absolute;min-height:1px}.signed .day em{cursor:pointer}
 </style><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
 const $=id=>document.getElementById(id), fmt=n=>Math.round(n/1000).toLocaleString('ko-KR'),sum=a=>a.reduce((x,y)=>x+y,0);
 const names=['한림(제약, MS)계','화이자','눈건강'],colors=['#0c50a1','#4a879e','#9bcae6'], all=[0,1,2];
@@ -211,6 +211,9 @@ function chartRows() {
 }
 function chart(){
   const rows=chartRows(), totals=rows.map(row=>sum(row.v));
+  // Reserve a slot for every planned business day, plus the separate adjustment bar.
+  const extra=rows.some(row=>row.d===0)?1:0;
+  const slots=Math.max(1,rows.length,(calendars.get(month)?.budget || 0)+extra);
   const upper=Math.max(0,...totals), lower=Math.max(0,...totals.map(v=>-v));
   const span=(upper+lower)*1.08 || 1;
   const zero=(lower/span)*100;
@@ -218,12 +221,12 @@ function chart(){
     const net=sum(row.v), size=Math.abs(net)*100/span;
     const placement=net<0?'top:calc(100% - var(--zero))':'bottom:var(--zero)';
     const mixed=row.v.some(v=>v>0)&&row.v.some(v=>v<0);
-    const segments=row.d===0 || mixed || !net
+    const segments=row.d===0 || mixed || net<=0
       ? '<i style="height:100%;background:'+(net<0?'#975469':'#0c50a1')+'"></i>'
       : row.v.map((v,u)=>'<i style="height:'+100*Math.abs(v/net)+'%;background:'+colors[u]+'"></i>').join('');
     return '<button type="button" class="day" data-day="'+row.d+'" aria-label="'+row.label+' '+fmt(net)+'천원" aria-pressed="'+(row.d===day)+'"><span class="stack" style="'+placement+';height:'+size+'%">'+segments+'</span><em>'+row.label+'</em></button>';
   }).join('');
-  return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart signed" style="min-width:'+rows.length*33+'px;--zero:'+zero+'%">'+bars+'</div></div></section>';
+  return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart signed" style="min-width:'+slots*33+'px;--slots:'+slots+';--zero:'+zero+'%">'+bars+'</div></div></section>';
 }
 function inspect(){
  const r=day===null?null:chartRows().find(row=>row.d===day);
