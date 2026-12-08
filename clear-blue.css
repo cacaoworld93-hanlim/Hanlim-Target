@@ -78,5 +78,6 @@
 @media(max-width:700px){.hdr{position:static;padding:8px 12px}.hdr-title{font-size:14px}.hdr-l img{width:100px!important}.hdr-info{padding-left:8px}.hdr-l,.hdr-r{gap:6px}#mainTabs .tab{padding:8px;min-height:38px}.sum-c,.dept-c,.goal-c,.dc{min-width:0}.dept-g,.dg,.goal-g{grid-template-columns:minmax(0,1fr)}}
 
 #period-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 4%;font-size:13px;background:#e7f3fc}
+.view-sales #period-bar{display:none}
 #period-bar select{padding:6px;border:1px solid #9fb7cc;border-radius:5px}
 #save-btn:disabled{opacity:.45;cursor:default!important}

@@ -140,9 +140,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
---><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
+--><style>
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:white;border:1px solid #d4e1ec;border-radius:12px;padding:17px 0;margin:0 0 14px;box-shadow:0 2px 8px #15345108}
+.metric{text-align:center;padding:2px 8px;display:grid;align-content:start;gap:7px;font-variant-numeric:tabular-nums}
+.metric+.metric{border-left:1px solid #dbe6ed}.metric>span{font-weight:620;font-size:13px;color:#345570}
+.metric strong{font-size:clamp(18px,1.65vw,27px);color:#0c50a1;letter-spacing:-.025em;line-height:1.35}.metric small{color:#526a7b;font-size:12px}
+.metric.outstanding strong{color:#ad3435}.reportMeta span{display:block;white-space:nowrap;margin:0;line-height:1.55}
+@media(max-width:1150px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.metric:nth-child(4){border:0}}
+@media(max-width:570px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.metric:nth-child(n){border:0}.metric:nth-child(even){border-left:1px solid #dbe6ed}.metric strong{font-size:21px}aside .reportMeta{grid-column:1/-1;text-align:right}.reportMeta span{display:block;margin:0}}
+</style><body><div class="shell"><aside><nav id="nav"></nav><small class="reportMeta">단위 천원</small></aside><main><div id="content"></div></main></div><div hidden class="tip" id="tip"></div><script>
 const $=id=>document.getElementById(id), fmt=n=>Math.round(n/1000).toLocaleString('ko-KR'),sum=a=>a.reduce((x,y)=>x+y,0);
 const names=['한림(제약, MS)계','화이자','눈건강'],colors=['#0c50a1','#4a879e','#9bcae6'], all=[0,1,2];
+const calendars = new Map();
 let months=[], data=[], goals=[], month=0, day=null, tab=0, chosenMonths=[], chosenUnits=[0,1,2], currentYear='', currentScope='';
 const sectionNames=['일별 마감','사업부 실적','월·분기 실적'];
 function loadSalesData(records, period){
@@ -155,6 +164,7 @@ function loadSalesData(records, period){
  data=Array.from({length:12},()=>[]);goals=[];months=[];
  for(const record of records){
   const m=Number(record.period.slice(5));months.push(m);
+  calendars.set(m,{budget:record.businessDayCount, through:record.through, closeDay:record.closed ? record.closeDay : null});
   goals[m]=[record.goals.hanlim,record.goals.pfizer,record.goals.eyes];
   data[m-1]=record.days.map(r=>({d:r.day,order:r.order,v:[r.pharma+r.ms,r.pfizer,r.eyes]}));
  }
@@ -163,7 +173,6 @@ function loadSalesData(records, period){
   chosenMonths=month?[month]:[];day=null;
  }
  currentYear=year;
- document.querySelector('.reportMeta').textContent=records.length? records.at(-1).through+' 기준 · 단위 천원':'단위 천원';
  render();
 }
 const actual=(m,u,limit=32)=>sum(data[m-1].slice(0,limit).map(r=>r.v[u]));
@@ -190,7 +199,7 @@ function tracks(ms,us,mode){const base=sales(ms,us);
  return groups.map(([label,indices,color])=>{const s=sales(ms,indices),g=mode==='mix'?base:targets(ms,indices);
  return '<div class="focusItem"><div>'+label+'<b>'+pct(s,g)+'</b></div><div class="rail"><i style="background:'+color+';width:'+(g?Math.max(0,Math.min(100,100*s/g)):0)+'%"></i></div><span>'+fmt(s)+' / '+fmt(g)+'천원</span></div>'}).join('')}
 function chart(){const days=data[month-1],peak=Math.max(...days.map(r=>sum(r.v)))*1.12;
-return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart" style="min-width:'+days.length*33+'px">'+days.map((r,i)=>{let t=sum(r.v);return '<button class="day" data-day="'+i+'" aria-label="'+r.d+'일 '+fmt(t)+'천원" aria-pressed="'+(i===day)+'"><span class="stack" style="height:'+(peak>0?Math.max(0,100*t/peak):0)+'%"><b>'+fmt(t)+'</b>'+r.v.map((v,u)=>'<i style="height:'+(t>0?Math.max(0,100*v/t):0)+'%;background:'+colors[u]+'"></i>').join('')+'</span><em>'+r.d+'일</em></button>'}).join('')+'</div></div></section>'}
+return '<section class="panel"><div class="sect"><h2>일별 마감액</h2><select class="form-select" aria-label="그래프 월" onchange="month=+this.value;day=null;render()">'+months.map(m=>'<option '+(month===m?'selected':'')+' value="'+m+'">'+m+'월</option>').join('')+'</select></div><div class="key">'+all.map(unit).join('')+'</div><div class="wrapChart"><div class="chart" style="min-width:'+days.length*33+'px">'+days.map((r,i)=>{let t=sum(r.v);return '<button class="day" data-day="'+i+'" aria-label="'+r.d+'일 '+fmt(t)+'천원" aria-pressed="'+(i===day)+'"><span class="stack" style="height:'+(peak>0?Math.max(0,100*t/peak):0)+'%">'+r.v.map((v,u)=>'<i style="height:'+(t>0?Math.max(0,100*v/t):0)+'%;background:'+colors[u]+'"></i>').join('')+'</span><em>'+r.d+'일</em></button>'}).join('')+'</div></div></section>'}
 function inspect(){
  const r=day===null?null:data[month-1][day];
  const values=r?r.v:all.map(u=>actual(month,u));
@@ -198,8 +207,24 @@ function inspect(){
  return panel(r?'선택일 상세':'월 전체 상세','<div class="muted">'+caption+'</div><div class="insBig">'+fmt(sum(values))+' <small>천원</small></div>'+all.map(u=>'<div class="detailLine">'+unit(u)+'<b>'+fmt(values[u])+'</b></div>').join(''),'천원','inspect');
 }
 function matched(ms,us){const subset=ms.filter(m=>m>1);if(!subset.length)return '<p class="note">전월 비교 자료가 없습니다.</p>';return table(['비교월','공통 차수','선택월 실적','전월 실적','증감'],subset.map(m=>{let n=Math.min(data[m-1].length,data[m-2].length),a=sales([m],us,n),b=sales([m-1],us,n);return [m+'월 / '+(m-1)+'월',n+'차',fmt(a),fmt(b),gap(a-b)]}))}
-function overview(){let r=data[month-1].at(-1)||{v:[0,0,0]},v=sum(r.v),a=sales([month],all),g=targets([month],all),pre=a-v;
-const header='<div class="closeContext"><h2>'+month+'월 일별 마감</h2><span>직전 누적 <b>'+fmt(pre)+'</b></span><span>당일 마감 <b>'+fmt(v)+'</b></span></div>';
+function overview(){
+ const a=sales([month],all),g=targets([month],all);
+const info=calendars.get(month), cutoff=info.closeDay || Number(info.through.slice(-2));
+ const today=data[month-1].find(row=>row.d===cutoff);
+ const todayTotal=today?sum(today.v):0;
+ const totalDays=info.budget;
+ const elapsed=info.closeDay ? totalDays : Math.min(totalDays,Math.max(0,...data[month-1].filter(row=>row.d<=cutoff).map(row=>row.order)));
+ const remaining=totalDays ? totalDays-elapsed : null;
+ const balance=g-a, needed=remaining?Math.ceil(Math.max(0,balance)/(1000*remaining)).toLocaleString('ko-KR'):'';
+ const items=[
+  ['총 실적',fmt(a),'전일 누계 '+fmt(a-todayTotal)],
+  ['금일 실적',fmt(todayTotal),month+'/'+cutoff+' 결재분'],
+  ['목표',fmt(g),totalDays?'당월 영업일 '+totalDays+'일':'영업일 집계 대기'],
+  ['달성률',pct(a,g),totalDays?'영업일 진행률 '+Math.round(100*elapsed/totalDays)+'%':'영업일 집계 대기'],
+  [balance<0?'초과 금액':'남은 금액',fmt(Math.abs(balance)),(balance<0?'목표 대비 초과 ':'목표 대비 잔여 ')+pct(Math.abs(balance),g)],
+  ['남은 영업일',remaining===null?'—':remaining+'일',remaining===null?'영업일 집계 대기':remaining?'일평균 필요 '+needed:'영업일 종료']
+ ];
+ const header='<section class="metrics" aria-label="'+month+'월 일별 마감 요약">'+items.map(([label,value,note],i)=>'<div class="metric'+(i===4&&balance>0?' outstanding':'')+'"><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div>').join('')+'</section>';
 let report=panel('사업부별 마감',ledger([month],all,true),'차액 = 실적 − 목표','closingLedger');
 let graphs='<div class="grid graphGrid">'+chart()+'<div id="ins">'+inspect()+'</div></div>';
 return header+graphs+report}
@@ -256,7 +281,7 @@ function macro(){
  const monthly='<section class="panel"><div class="sect monthHead"><h2>월별 마감</h2>'+mode+'<small>천원</small></div>'+period(selected.map(m=>[m+'월',[m]]))+'</section>';
  return filters+banner+breakdown+grid(monthly,panel('분기별 마감',period(quarters),'집계월 기준 · 천원'));
 }
-function bindBars(){const tip=$('tip');document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=data[month-1][i];function peek(){const rect=b.getBoundingClientRect();tip.textContent=month+'/'+r.d+' · '+(r.order?r.order+'차':'비영업일')+'\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
+function bindBars(){const tip=$('tip');document.querySelectorAll('.day').forEach(b=>{const i=+b.dataset.day,r=data[month-1][i];function peek(){const rect=b.getBoundingClientRect();tip.textContent=month+'/'+r.d+' · '+(r.order?r.order+'차':'비영업일')+'\n합계   '+fmt(sum(r.v))+'천원\n'+all.map(u=>names[u]+'   '+fmt(r.v[u])+'천원').join('\n');tip.hidden=false;tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,rect.left))+'px';tip.style.top=Math.max(5,rect.top-tip.offsetHeight-4)+'px'}b.onpointerenter=b.onfocus=peek;b.onpointerleave=b.onblur=()=>tip.hidden=true;b.onclick=()=>{selectDay(i);peek()};b.onkeydown=e=>{if(e.key==='Escape')selectDay(null)}})}
 function selectDay(index){
  day=index;
  document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.day)===index));
@@ -265,7 +290,12 @@ function selectDay(index){
  $('tip').hidden=true;
 }
 document.addEventListener('click',e=>{if(tab===0&&day!==null&&!e.target.closest('.day'))selectDay(null)});
-function render(){document.body.className='v1';document.getElementById('content').classList.toggle('alignedReports',tab===1||tab===2);$('tip').hidden=true;$('content').innerHTML=months.length?[overview,daily,macro][tab]():panel('조회할 실적이 없습니다','');document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab));document.querySelectorAll('[data-filter]').forEach(b=>b.onchange=()=>{const type=b.dataset.filter,sel=Array.from(document.querySelectorAll('[data-filter="'+type+'"]:checked'),e=>+e.value);if(type==='q')chosenQuarters=sel;else if(type==='m')chosenMonths=sel;else chosenUnits=sel;render();document.querySelector('[data-filter="'+type+'"][value="'+b.value+'"]').focus()});document.querySelectorAll("[data-period]").forEach(b=>b.onclick=()=>{periodView=b.dataset.period;render();document.querySelector('[data-period="'+periodView+'"]').focus()});bindBars()}
+function render(){
+ const meta=document.querySelector('.reportMeta'), info=calendars.get(month);
+ meta.replaceChildren();
+ if(info){const date=document.createElement('span');date.textContent=info.through.replaceAll('-','.')+' 기준';meta.append(date);}
+ const unitLabel=document.createElement('span');unitLabel.textContent='단위 천원';meta.append(unitLabel);
+document.body.className='v1';document.getElementById('content').classList.toggle('alignedReports',tab===1||tab===2);$('tip').hidden=true;$('content').innerHTML=months.length?[overview,daily,macro][tab]():panel('조회할 실적이 없습니다','');document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab));document.querySelectorAll('[data-filter]').forEach(b=>b.onchange=()=>{const type=b.dataset.filter,sel=Array.from(document.querySelectorAll('[data-filter="'+type+'"]:checked'),e=>+e.value);if(type==='q')chosenQuarters=sel;else if(type==='m')chosenMonths=sel;else chosenUnits=sel;render();document.querySelector('[data-filter="'+type+'"][value="'+b.value+'"]').focus()});document.querySelectorAll("[data-period]").forEach(b=>b.onclick=()=>{periodView=b.dataset.period;render();document.querySelector('[data-period="'+periodView+'"]').focus()});bindBars()}
 sectionNames.forEach((name,i)=>$('nav').insertAdjacentHTML('beforeend','<button data-tab="'+i+'" onclick="tab='+i+';render()">'+name+'</button>'));
 window.addEventListener('scroll',()=>$('tip').hidden=true,true);render();
 </script></body></html>
