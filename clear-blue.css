@@ -1,4 +1,3 @@
-.view-sales .content{max-width:none;padding:0}#pane-sales iframe{display:block;width:100%;height:calc(100dvh - 120px);min-height:440px;border:0}
 /* 한림 클리어 블루. 페이지 최상위 요소에 class="hl-page"를 붙인다. */
 @font-face {
   font-family: "Hanlim Pretendard";
@@ -74,7 +73,15 @@
 #mainTabs{padding-inline:clamp(8px,2vw,30px);gap:4px;border-color:var(--hl-line)}#mainTabs .tab{font-family:inherit;font-weight:620;color:var(--hl-muted);min-height:42px}#mainTabs .tab.on{border-color:var(--hl-brand);color:var(--hl-brand);background:var(--hl-wash)}
 #pane-dashboard .sum-c,#pane-dashboard .dept-c,.goal-c,.dc,.pt-b{border-color:var(--hl-line);border-radius:12px;background:#fff;box-shadow:0 2px 8px #15345108}
 #pane-dashboard .sum-c{background:linear-gradient(105deg,#e7f3fc,#f7fbff)}.sum-c-t{font-size:17px;color:var(--hl-ink);font-weight:690}.sum-lab,.dept-lab,.sum-val.sm,.uptime{color:var(--hl-muted)}.sum-val,.dept-val{color:var(--hl-ink);font-variant-numeric:tabular-nums}.sum-val.remain.surplus{color:var(--hl-brand)}.sum-val.remain.deficit{color:#ab4133}.sttl,.dept-c-t,.goal-c-t,.dc-t{color:var(--hl-ink);font-weight:690}.pgbar{background:#d9e6f0}.pgfill{background:#29699e}.pgtxt{text-shadow:none}.ltbl th{background:#f1f6fa;color:#496273}.ltbl td,.ltbl th{border-color:var(--hl-line)}
-.view-sales #pane-sales iframe{height:calc(100dvh - var(--chrome-height,110px));min-height:250px}
+body.view-sales {
+  display: grid;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.view-sales .content { min-height: 0; min-width: 0; max-width: none; margin: 0; padding: 0; }
+.view-sales #pane-sales, .view-sales #sales-frame { height: 100%; }
+#sales-frame { display: block; width: 100%; border: 0; }
 @media(max-width:700px){.hdr{position:static;padding:8px 12px}.hdr-title{font-size:14px}.hdr-l img{width:100px!important}.hdr-info{padding-left:8px}.hdr-l,.hdr-r{gap:6px}#mainTabs .tab{padding:8px;min-height:38px}.sum-c,.dept-c,.goal-c,.dc{min-width:0}.dept-g,.dg,.goal-g{grid-template-columns:minmax(0,1fr)}}
 
 #period-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 4%;font-size:13px;background:#e7f3fc}
